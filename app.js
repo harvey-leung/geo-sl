@@ -135,20 +135,45 @@ const best = k => { const v = S.best[S.unit + ':' + k]; return v == null ? '' : 
 const row = (k, icon, title, sub) => `<button class="row" data-g="${k}">${ic(icon)}<span><b>${title}</b><span class="mute">${sub}</span></span>${best(k)}</button>`;
 
 function home() {
-  const u = unit();
-  view.innerHTML = `<h1>${esc(u.headline)}</h1>
-  <div class="mapwrap" id="hm">${worldSVG(u.home)}</div>${legend(u.home)}
-  <p class="src">${esc(LAYERS[u.home].name)}, ${esc(LAYERS[u.home].src)}, ${Y[u.home]}. Tap the map to explore.</p>
-  <div class="stats"><div><b>${S.streak}</b><span>day streak</span></div><div><b>${S.xp}</b><span>points</span></div><div><b>${S.miss.filter(m => m.u === S.unit).length}</b><span>to redo</span></div></div>
-  <h2>Start here</h2><div class="list">
-  ${row('mix', 'mix', 'Quick 10', 'A mix of map, chain and Paper 2 questions')}
-  ${S.miss.some(m => m.u === S.unit) ? row('redo', 'redo', 'Redo mistakes', 'Questions you got wrong come back here') : ''}
-  ${row('tap', 'tap', 'Tap the map', 'Find regions, income groups and patterns')}
-  ${row('chains', 'chain', 'Cause and effect', u.chains.length + ' chains to put in order')}
-  </div>`;
-  $('#hm').onclick = () => location.hash = 'map';
-  bindRows();
+  const u = unit(), L = LESSONS[u.id];
+  view.innerHTML = `<h1>${esc(u.name)}</h1><p class="mute">Pick a syllabus point. Each one ends with a quiz.</p>
+  ${L.map(sec => `<h2>${esc(sec.sec)}</h2><div class="list">${sec.items.map(it => {
+    const b = S.best[u.id + ':L-' + it.id];
+    return `<button class="row" data-l="${it.id}"><span><b>${esc(it.t)}</b><span class="mute">${esc(it.main)}</span></span>${b == null ? '' : `<span class="best">${b}%</span>`}</button>`;
+  }).join('')}</div>`).join('')}`;
+  view.querySelectorAll('[data-l]').forEach(b => b.onclick = () => lesson(b.dataset.l));
 }
+const tok = s => s.replace(/\{(\w+):(\w+)\}/g, (m, l, i) => { const v = C[i] && C[i].v[l]; return v == null ? '?' : fmt(v); });
+function figure(spec) {
+  const [k, a, b] = spec.split(':');
+  if (k === 'map') { const L = LAYERS[a]; return `<figure><div class="mapwrap">${worldSVG(a)}</div>${legend(a)}<figcaption>${esc(L.name)}. ${esc(L.note)} <span class="mute">${esc(L.src)}, ${Y[a]}.</span></figcaption></figure>`; }
+  if (k === 'dia') { const D = DIAGRAMS[a], { svg, slots } = drawDiagram(a); return `<figure>${svg}<ol class="key">${slots.map(s => `<li>${esc(D.labels[s[2]])}</li>`).join('')}</ol><figcaption>${esc(D.t)}</figcaption></figure>`; }
+  if (k === 'chain') { const c = UNITS.find(u => u.id === a).chains[+b]; return `<figure><div class="chain">${c.s.map(x => `<div class="link">${esc(x)}</div>`).join('<div class="arrow"></div>')}</div><figcaption>${esc(c.t)}</figcaption></figure>`; }
+  if (k === 'scatter') { const { svg, rho } = scatter(a, b); return `<figure>${svg}<figcaption>Each dot is a country. Spearman's rank: ${rho.toFixed(2)} (${rho < 0 ? 'negative' : 'positive'}).</figcaption></figure>`; }
+  if (k === 'bars') { const [t, d] = spec.slice(5).split('|'), rows = d.split(',').map(x => x.split('=')), mx = Math.max(...rows.map(r => +r[1])); return `<figure><div class="hbars">${rows.map(r => `<div><span>${esc(r[0])}</span><i style="width:${100 * r[1] / mx}%"></i><b>${esc(r[1])}</b></div>`).join('')}</div><figcaption>${esc(t)}</figcaption></figure>`; }
+  if (k === 'hu' || k === 'hl') {
+    const id = k === 'hu' ? 'CHN' : a, f0 = CTY.f.find(f => f.id === id), w = k === 'hu' ? 420 : 300, h = w * 0.62;
+    let extra = '';
+    if (k === 'hu') { const [p, q] = CTY.hu, dx = q[0] - p[0], dy = q[1] - p[1]; extra = `<line x1="${p[0] - dx * .15}" y1="${p[1] - dy * .15}" x2="${q[0] + dx * .15}" y2="${q[1] + dy * .15}" class="huline"/><text x="${p[0] + 8}" y="${p[1]}" class="mlab">Heihe</text><text x="${q[0] - 6}" y="${q[1] + 14}" class="mlab" text-anchor="end">Tengchong</text><text x="${f0.c[0] - 150}" y="${f0.c[1] - 10}" class="mlab big">West: ~6% of people</text><text x="${q[0] + 30}" y="${f0.c[1] + 30}" class="mlab big">East: ~94%</text>`; }
+    const paths = CTY.f.map(f => f.d ? `<path class="c${f.id === id ? ' sel' : ''}" d="${f.d}"/>` : '').join('');
+    return `<figure><div class="mapwrap"><svg class="world cty" viewBox="${f0.c[0] - w / 2} ${f0.c[1] - h / 2} ${w} ${h}"><path class="sph" d="${CTY.sphere}"/>${paths}${extra}</svg></div><figcaption>${k === 'hu' ? 'The Hu Line, from Heihe to Tengchong.' : esc(CTY.meta[id].n) + ' highlighted.'}</figcaption></figure>`;
+  }
+  return '';
+}
+function lesson(id) {
+  const u = unit(), it = LESSONS[u.id].flatMap(s => s.items).find(x => x.id === id);
+  G.hidden = false; document.body.style.overflow = 'hidden';
+  G.innerHTML = `<div class="gtop"><button class="x" aria-label="Close">×</button><span class="mute small" style="flex:1">${esc(u.name)}</span></div>
+  <article class="gbody lesson"><p class="mute small">Topic: ${esc(it.t)}</p><h1>${esc(it.main)}</h1>
+  ${it.p.map((p, k) => `<section><h3>${esc(tok(p[0]))}</h3><p>${esc(tok(p[1]))}</p><p class="ex">${esc(tok(p[2]))}</p></section>${k === 0 && it.d[0] ? figure(it.d[0]) : ''}${k === 2 && it.d[1] ? figure(it.d[1]) : ''}`).join('')}
+  ${it.d.slice(2).map(figure).join('')}
+  <div class="evalbox"><b>Evaluate:</b> ${esc(tok(it.eval))}</div>
+  <button class="btn wide" id="lq">Quiz this point (${it.q.length} questions)</button></article>`;
+  G.scrollTop = 0;
+  G.querySelector('.x').onclick = closeGame;
+  $('#lq').onclick = () => { const qs = it.q.map(q => ({ q: q[0], opts: q[1], a: 0, why: q[2] })); runQuiz('L-' + it.id, it.t, i => qs[i], qs.length); };
+}
+
 function mapView() {
   const u = unit();
   const layers = ['reg', 'inc', ...u.layers.filter(l => l !== 'inc')];
@@ -612,5 +637,9 @@ function ctyGame() {
 }
 
 route();
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && isSecureContext) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) location.reload(); });
+  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+}
 }
