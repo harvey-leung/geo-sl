@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Geo SL</title>
+<meta name="claude:search" content="A phone study app for IB Geography SL with world map layers, map tapping games, cause and effect chains, sorting games, diagram labelling and Paper 2 command term drills. It covers Population, Climate and Resources using World Bank and Our World in Data figures. Looks like a clean atlas with choropleth maps and a bottom tab bar.">
+<meta name="description" content="Offline map games, cause and effect chains, diagram labelling and Paper 2 drills for IB Geography SL: Population, Climate and Resources.">
+<meta name="theme-color" content="#1f5fa8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Geo SL">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+</defs></svg>
+<header id="top">
+  <div class="brand">Geo SL</div>
+  <nav class="units" id="units"></nav>
+</header>
+<main id="view"></main>
+<nav class="tabs" id="tabs">
+  <a href="#home" data-t="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Home</a>
+  <a href="#map" data-t="map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Maps</a>
+  <a href="#play" data-t="play"><svg viewBox="0 0 24 24"><path d="M7 6h10a4 4 0 014 4v3a3 3 0 01-5 2l-2-2h-4l-2 2a3 3 0 01-5-2v-3a4 4 0 014-4zM8 9v4M6 11h4M16 10h.01M18 12h.01"/></svg>Play</a>
+  <a href="#cty" data-t="cty"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Countries</a>
+  <a href="#drills" data-t="drills"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Paper 2</a>
+</nav>
+<div id="game" hidden></div>
+<script src="world.js"></script>
+<script src="countries.js"></script>
+<script src="data.js"></script>
+<script src="units.js"></script>
+<script src="diagrams.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
